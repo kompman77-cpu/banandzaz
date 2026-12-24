@@ -1,0 +1,23 @@
+PROJECT: BANANDZA (HTML5 Game)
+
+COPYRIGHT (c) 2026 Vladimir Sergeevich. All rights reserved.
+
+PROPRIETARY SOFTWARE LICENSE NOTICE
+
+1. OWNERSHIP
+   This game and all its source code, graphics, sounds and design
+   are the exclusive property of Vladimir Sergeevich.
+
+2. RESTRICTIONS
+   Copying, distribution, modification, publication, public use,
+   and any use of this software or its parts is strictly PROHIBITED
+   without the prior written permission of the copyright owner.
+
+3. NO LICENSE GRANTED
+   Nothing in this file grants any rights to use, copy, or
+   distribute the software. All rights are reserved.
+
+4. CONTACT
+   For permission requests, contact the copyright owner.
+
+UNAUTHORIZED USE OF THIS SOFTWARE IS FORBIDDEN.
