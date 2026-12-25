@@ -15,7 +15,7 @@ canvas{display:block;}
 <script>
 (function(){
 "use strict";
-// ================= \u0445\u043e\u043b\u0441\u0442 \u0438 \u0440\u0430\u0437\u043c\u0435\u0440\u044b =================
+// ================= холст и размеры =================
 var cv=document.getElementById('c'),ctx=cv.getContext('2d');
 var W=innerWidth,H=innerHeight,DPR=1,groundY=0;
 var bushX=[],palmX=[],palmH=[],grass=[],flowers=[],stars=[],clouds=[];
@@ -41,7 +41,7 @@ resize();
 window.addEventListener('resize',resize);
 window.addEventListener('orientationchange',function(){setTimeout(resize,350);});
 
-// ================= \u0441\u043f\u0440\u0430\u0439\u0442\u044b-\u044d\u043c\u043e\u0434\u0437\u0438 (\u0431\u0430\u043d\u0430\u043d\u044b, \u043c\u0430\u043d\u0434\u0430\u0440\u0438\u043d, \u043e\u0431\u043b\u0430\u043a\u043e) =================
+// ================= спрайты-эмодзи (бананы, мандарин, облако) =================
 function emojiSprite(ch,px,tint){
  var s=Math.ceil(px*1.5),c=document.createElement('canvas');
  c.width=s;c.height=s;
@@ -66,7 +66,7 @@ function drawSpr(spr,x,y,w,rot,flip,alpha){
  ctx.restore();
 }
 
-// ================= \u043f\u0438\u043a\u0441\u0435\u043b\u044c\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442 (\u0432 \u0441\u0442\u0438\u043b\u0435 8-\u0431\u0438\u0442) =================
+// ================= пиксельный текст (в стиле 8-бит) =================
 function pixText(s,x,y,px,color,align,strokeCol){
  ctx.save();
  ctx.font='bold '+Math.round(px)+'px "Courier New",monospace';
@@ -78,7 +78,7 @@ function pixText(s,x,y,px,color,align,strokeCol){
  ctx.restore();
 }
 
-// ================= \u0437\u0432\u0443\u043a \u0438 \u043c\u0443\u0437\u044b\u043a\u0430 =================
+// ================= звук и музыка =================
 var AC=null,musicOn=true,musTimer=null,musStep=0,musNext=0,noiseBuf=null;
 function ensureAudio(){
  try{
@@ -120,6 +120,7 @@ var MENU_FILE='party-parade.mp3';   // трек начального экран�
 var GAME_FILE='sunny-playtime.mp3'; // трек во время игры
 var GAME_MUSIC_VOL=0.32;            // игровая музыка тише звуков ловли
 var mp3={menu:null,game:null},audioUnlocked=false;
+var musicBtnTapped=false; // тап пришёлся на иконку ноты — автозапуск музыки в этом жесте не нужен
 var mp3Fail={menu:false,game:false};
 function startSynthFallback(){
  try{ if(AC&&!musTimer){musNext=AC.currentTime+0.15;musTimer=setInterval(musicTick,110);} }catch(e){}
@@ -149,9 +150,18 @@ function mStop(el){ if(!el)return; try{el.pause();}catch(e){} }
 function unlockAudio(){
  ensureAudio();
  if(audioUnlocked)return;
- if(audioUnlocked)return;
  audioUnlocked=true;
  if(musicOn)mPlay(mp3.menu);
+}
+// докрутка музыки: запускать/переключать трек строго по «завершённому» жесту
+// (touchend/mouseup) — именно такие жесты Android считает валидными для звука
+function ensureMusic(){
+ try{
+  ensureAudio();
+  audioUnlocked=true;
+  if(musicBtnTapped){musicBtnTapped=false;return;}
+  setMusicState();
+ }catch(e){}
 }
 function setMusicState(){
  if(!audioUnlocked)return;
@@ -163,7 +173,7 @@ function toggleMusic(){
  if(!musicOn){mStop(mp3.menu);mStop(mp3.game);}
  else setMusicState();
 }
-// \u0430\u0444\u0440\u0438\u043a\u0430\u043d\u0441\u043a\u0438\u0439 \u043c\u043e\u0442\u0438\u0432: \u043c\u0430\u0440\u0438\u043c\u0431\u0430 + \u0431\u0430\u0440\u0430\u0431\u0430\u043d\u044b (\u0441\u0432\u043e\u044f \u043c\u0435\u043b\u043e\u0434\u0438\u044f, 4 \u0442\u0430\u043a\u0442\u0430)
+// африканский мотив: маримба + барабаны (своя мелодия, 4 такта)
 var KICK=[1,0,0,0,0,0,1,0, 0,0,1,0,0,0,0,0, 1,0,0,0,0,0,1,0, 0,0,1,0,0,0,1,0];
 var CONG=[0,0,2,0,1,0,0,2, 0,0,1,0,0,2,0,0, 0,0,2,0,1,0,0,2, 0,0,1,0,0,2,0,1];
 var MEL=[523,0,659,784, 0,659,587,523, 440,0,523,587, 0,659,784,0, 523,0,659,784, 880,784,659,523, 587,0,659,587, 523,440,392,0];
@@ -181,7 +191,7 @@ function musicTick(){
  }catch(e){}
 }
 
-// ================= \u0441\u0446\u0435\u043d\u044b \u0443\u0440\u043e\u0432\u043d\u0435\u0439 =================
+// ================= сцены уровней =================
 var SCENES=[
  {sky0:'#7ec8f0',sky1:'#d9f3ff',sun:'#fff2b0',g1:'#4fae5c',g2:'#3b8c48',night:false},
  {sky0:'#ffb36b',sky1:'#ffe3a3',sun:'#ff9d5c',g1:'#4fae5c',g2:'#3b8c48',night:false},
@@ -192,7 +202,7 @@ var SCENES=[
 ];
 function scene(){return SCENES[Math.floor((level-1)/2)%SCENES.length];}
 
-// ================= \u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u0435 =================
+// ================= состояние =================
 var state='title',score=0,level=1,toLevel=0,combo=0,comboT=0,best=0,lives=10,mandScore=0,MAXLIVES=12;
 // горилла-режим за мандарины: каждые 20 пойманных — заставка «БА-НАН-ДЗА» и 10 секунд ярости
 var GOR_NEED=10,GOR_DUR=10,gorT=0,gorInt=null,gorNext=GOR_NEED;
@@ -206,7 +216,7 @@ try{best=+localStorage.getItem('monkeyBest')||0;}catch(e){}
 try{goldTotal=+localStorage.getItem('monkeyGold')||0;}catch(e){}
 monkey.x=W/2;monkey.y=0;
 
-// ================= \u043f\u043e\u043b\u043d\u044b\u0439 \u044d\u043a\u0440\u0430\u043d =================
+// ================= полный экран =================
 var canFS=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
 var isFS=false;
 function toggleFS(){
@@ -219,10 +229,10 @@ function toggleFS(){
 document.addEventListener('fullscreenchange',function(){isFS=!!document.fullscreenElement;});
 document.addEventListener('webkitfullscreenchange',function(){isFS=!!document.webkitFullscreenElement;});
 
-// ================= \u0443\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435 =================
+// ================= управление =================
 function onDown(x,y){
   unlockAudio();
-if(state!=='play'&&x<70&&y<70){toggleMusic();floater(musicOn?'Музыка: вкл':'Музыка: выкл',W/2,H*0.2,'#fff');return;}
+if(state!=='play'&&x<70&&y<70){musicBtnTapped=true;toggleMusic();floater(musicOn?'Музыка: вкл':'Музыка: выкл',W/2,H*0.2,'#fff');return;}
  if(canFS&&state!=='play'&&x>W-140&&y<70){toggleFS();return;}
   if(state==='title'){
   // тап по экрану в меню — только включает звук (музыку меню).
@@ -243,11 +253,11 @@ function onUp(){if(state==='play')touchX=null;}
 function pxy(e){var t=e.changedTouches?e.changedTouches[0]:e;var r=cv.getBoundingClientRect();return{x:t.clientX-r.left,y:t.clientY-r.top};}
 cv.addEventListener('touchstart',function(e){e.preventDefault();var p=pxy(e);onDown(p.x,p.y);},{passive:false});
 cv.addEventListener('touchmove',function(e){e.preventDefault();var p=pxy(e);onMove(p.x,p.y);},{passive:false});
-cv.addEventListener('touchend',function(e){e.preventDefault();onUp();},{passive:false});
+cv.addEventListener('touchend',function(e){e.preventDefault();onUp();ensureMusic();},{passive:false});
 cv.addEventListener('touchcancel',function(e){onUp();},{passive:false});
 cv.addEventListener('mousedown',function(e){var r=cv.getBoundingClientRect();onDown(e.clientX-r.left,e.clientY-r.top);});
 cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect();onMove(e.clientX-r.left,e.clientY-r.top);});
-cv.addEventListener('mouseup',function(){onUp();});
+cv.addEventListener('mouseup',function(){onUp();ensureMusic();});
 
 function startGame(){
  score=0;level=1;toLevel=0;combo=0;lives=10;mandScore=0;
@@ -261,7 +271,7 @@ function startGame(){
  setMusicState();
 }
 
-// ================= \u0431\u0430\u043d\u0430\u043d\u044b =================
+// ================= бананы =================
 function bananaSpeed(l){return 150+l*22;}
 function spawnInterval(l){return Math.max(420,1150-l*70);}
 function spawnBanana(){
@@ -273,14 +283,14 @@ function spawnBanana(){
   arc:level>=4&&Math.random()<0.3,ph:Math.random()*6.28});
 }
 
-// ================= \u043c\u0430\u043d\u0434\u0430\u0440\u0438\u043d\u044b =================
+// ================= мандарины =================
 function spawnMand(){
  var bi=Math.floor(Math.random()*bushX.length);
  mandarin={x:bushX[bi],y:groundY-112,phase:'grow',t:0};
  mandT=7000+Math.random()*5000;
 }
 
-// ================= \u0447\u0430\u0441\u0442\u0438\u0446\u044b =================
+// ================= частицы =================
 function burst(x,y,color,n,spd){
  for(var i=0;i<n;i++){var a=Math.random()*6.28,s=(spd||120)*(0.4+Math.random()*0.8);
   parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:0.6+Math.random()*0.5,c:color,r:2+Math.random()*3});}
@@ -293,7 +303,7 @@ function confettiBurst(){
 }
 function floater(t,x,y,c){floaters.push({t:t,x:x,y:y,life:1,c:c||'#fff'});}
 
-// ================= \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 =================
+// ================= обновление =================
 function update(dt){
  if(slowmo<0.99)slowmo+=(1-slowmo)*1.6*dt;
  var d=dt*(slowmo<0.95?slowmo:1);
@@ -356,7 +366,7 @@ function update(dt){
  if(m.dance>0)m.dance-=d;
  if(m.cry>0)m.cry-=d;
  if(touchX===null&&m.onGround){idleT+=d;if(idleT>3){m.dance=Math.max(m.dance,0.5);idleT=0;}}
- // \u0431\u0430\u043d\u0430\u043d\u044b
+ // бананы
  if(!bonus){
   spawnT-=d*1000;magicT-=d*1000;
   if(magicT<=0){
@@ -377,7 +387,7 @@ function update(dt){
    bananas.splice(i,1);
    if(b.type==='magic'){
     score+=10;confettiBurst();shake=7;flashT=1;startWow();sGold();playSfx('banandza');
-    floater('\u0412\u041e\u041b\u0428\u0415\u0411\u041d\u042b\u0419 \u0411\u0410\u041d\u0410\u041d!',b.x,b.y,'#fff');
+    floater('ВОЛШЕБНЫЙ БАНАН!',b.x,b.y,'#fff');
     if(score>best){best=score;try{localStorage.setItem('monkeyBest',best);}catch(e){}}
     continue;
    }
@@ -398,12 +408,12 @@ function update(dt){
    }
    if(b.type==='gold'){
     score+=5;combo++;comboT=2200;slowmo=0.35;goldFx=1;confettiBurst();sGold();
-    floater('\u0417\u041e\u041b\u041e\u0422\u041e\u0419! +5',b.x,b.y,'#ffd740');shake=6;m.dance=1.2;
+    floater('ЗОЛОТОЙ! +5',b.x,b.y,'#ffd740');shake=6;m.dance=1.2;
     react('gold',m.x,m.y-146*M_SH);
-    goldTotal++; // \u043a\u043e\u043f\u0438\u043c \u0437\u043e\u043b\u043e\u0442\u044b\u0435 \u0431\u0430\u043d\u0430\u043d\u044b \u0432\u0441\u0435\u0433\u0434\u0430
-    if(goldTotal>=GOLD_NEED&&lives<MAXLIVES){ // \u043d\u0430\u0433\u0440\u0430\u0434\u0430 \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0435\u0441\u0442\u044c \u0441\u0432\u043e\u0431\u043e\u0434\u043d\u043e\u0435 \u043c\u0435\u0441\u0442\u043e
+    goldTotal++; // копим золотые бананы всегда
+    if(goldTotal>=GOLD_NEED&&lives<MAXLIVES){ // награда — только если есть свободное место
      goldTotal-=GOLD_NEED;lives++;sLevel();
-     floater('+1 \u0416\u0418\u0417\u041d\u042c!',m.x,m.y-124*M_SH,'#ff6b6b');
+     floater('+1 ЖИЗНЬ!',m.x,m.y-124*M_SH,'#ff6b6b');
      burst(m.x,m.y-70*M_SH,'#ff8a80',22,180);
     }
     try{localStorage.setItem('monkeyGold',goldTotal);}catch(e){}
@@ -422,17 +432,17 @@ function update(dt){
     toLevel=0;level++;sLevel();confettiBurst();m.dance=1.4;
     react('level',W/2,H*0.22,level);
     var msg='';
-    if(level===2)msg='\u041f\u043e\u044f\u0432\u0438\u043b\u0438\u0441\u044c \u0437\u043e\u043b\u043e\u0442\u044b\u0435 \u0431\u0430\u043d\u0430\u043d\u044b!';
-    if(level===3)msg='\u041e\u0441\u0442\u043e\u0440\u043e\u0436\u043d\u043e: \u0441\u043a\u043e\u043b\u044c\u0437\u043a\u0438\u0435 \u0431\u0430\u043d\u0430\u043d\u044b!';
-    if(level===4)msg='\u0411\u0430\u043d\u0430\u043d\u044b \u043f\u043e\u043b\u0435\u0442\u0435\u043b\u0438 \u043f\u043e \u0434\u0443\u0433\u0435!';
-    if(level===5)msg='\u041f\u0440\u0430\u0437\u0434\u043d\u0438\u043a \u0432 \u0434\u0436\u0443\u043d\u0433\u043b\u044f\u0445!';
-    if(level===6)msg='\u0422\u044b \u043c\u0430\u0441\u0442\u0435\u0440 \u0431\u0430\u043d\u0430\u043d\u043e\u0432!';
+    if(level===2)msg='Появились золотые бананы!';
+    if(level===3)msg='Осторожно: скользкие бананы!';
+    if(level===4)msg='Бананы полетели по дуге!';
+    if(level===5)msg='Праздник в джунглях!';
+    if(level===6)msg='Ты мастер бананов!';
     if(msg)setTimeout(function(mm){return function(){floater(mm,W/2,H*0.34,'#fff');};}(msg),800);
    }
    if(score>best){best=score;try{localStorage.setItem('monkeyBest',best);}catch(e){}}
   }
  }
- // \u043c\u0430\u043d\u0434\u0430\u0440\u0438\u043d\u044b
+ // мандарины
  mandT-=d*1000;
  if(!mandarin&&mandT<=0)spawnMand();
  if(mandarin){
@@ -443,7 +453,7 @@ function update(dt){
    var mx=mandarin.x-m.x,my=mandarin.y-(m.y-45*M_SH*(gorT>0?2:1));
    var mr=gorT>0?78:62;
    if(mx*mx+my*my<mr*mr){
-    mandScore++;score+=3;floater('\u041c\u0430\u043d\u0434\u0430\u0440\u0438\u043d! +3',mandarin.x,mandarin.y-30,'#ffb74d');
+    mandScore++;score+=3;floater('Мандарин! +3',mandarin.x,mandarin.y-30,'#ffb74d');
     burst(mandarin.x,mandarin.y,'#ffd180',12,130);sMand();
     mandarin=null;
     if(mandScore>=gorNext){gorNext+=GOR_NEED;startGorIntro();}
@@ -460,7 +470,7 @@ function gameOver(){
  if(score>best){best=score;try{localStorage.setItem('monkeyBest',best);}catch(e){}}
 }
 
-// ================= \u0440\u0438\u0441\u043e\u0432\u0430\u043d\u0438\u0435 =================
+// ================= рисование =================
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 
 // ================= волшебный банан, бонусный уровень, комикс-реакции =================
@@ -869,8 +879,8 @@ function drawBananaItem(b){
  drawSpr(b.type==='green'?SPR.bananaGreen:SPR.banana,b.x,b.y,44,b.rot,false,1);
 }
 
-// ================= \u043e\u0431\u0435\u0437\u044c\u044f\u043d\u043a\u0430-\u043c\u0430\u0440\u0438\u043e\u043d\u0435\u0442\u043a\u0430 =================
-// origin (0,0) \u2014 \u0441\u0442\u0443\u043f\u043d\u0438 \u043d\u0430 \u0437\u0435\u043c\u043b\u0435; \u0440\u0438\u0441\u0443\u0435\u043c \u043f\u043e \u0447\u0430\u0441\u0442\u044f\u043c: \u043d\u043e\u0433\u0438, \u0445\u0432\u043e\u0441\u0442, \u0442\u0435\u043b\u043e, \u0440\u0443\u043a\u0438, \u0433\u043e\u043b\u043e\u0432\u0430
+// ================= обезьянка-марионетка =================
+// origin (0,0) — ступни на земле; рисуем по частям: ноги, хвост, тело, руки, голова
 // ================= БАНАНДЗА: обезьянка — риг, позы, мимика =================
 // origin (0,0) — ступни на земле; ось Y вверх отрицательная
 var MS=0.56, M_TAU=6.2832;
@@ -1339,7 +1349,7 @@ function drawBG(){
  for(var t2=0;t2<palmX.length;t2++)drawPalm(palmX[t2]+camX*0.05,palmH[t2],false,tt);
 }
 
-// ================= \u043c\u0435\u043d\u044e \u0432 \u0430\u0444\u0440\u0438\u043a\u0430\u043d\u0441\u043a\u043e\u043c \u0441\u0442\u0438\u043b\u0435 =================
+// ================= меню в африканском стиле =================
 function drawTitle(){
  var t=performance.now()/1000;
  // ---- фон: ночь переходит в рассвет в джунглях ----
@@ -1533,25 +1543,25 @@ function drawOver(){
  var g=ctx.createLinearGradient(0,0,0,H);
  g.addColorStop(0,'#3a1030');g.addColorStop(1,'#1a0b2e');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- pixText('\u0411\u0410\u041d\u0410\u041d\u042b \u041a\u041e\u041d\u0427\u0418\u041b\u0418\u0421\u042c!',W/2,H*0.2,Math.min(38,W*0.075),'#ff6b6b','center','#3a1508');
+ pixText('БАНАНЫ КОНЧИЛИСЬ!',W/2,H*0.2,Math.min(38,W*0.075),'#ff6b6b','center','#3a1508');
  var og2=groundY,omx=monkey.x,omy=monkey.y,otx=touchX,ocr=monkey.cry,osl=monkey.slip,okg=monkey.kong,ofd=monkey.faceDir,odn=monkey.onGround;
  groundY=Math.round(H*0.42);monkey.x=W/2;monkey.y=groundY;monkey.slip=0;monkey.cry=1.2;monkey.kong=0;monkey.onGround=true;monkey.dance=0;touchX=null;
  drawMonkey();
  groundY=og2;monkey.x=omx;monkey.y=omy;touchX=otx;monkey.cry=ocr;monkey.slip=osl;monkey.kong=okg;monkey.faceDir=ofd;monkey.onGround=odn;
- pixText('\u0421\u0447\u0451\u0442: '+score,W/2,H*0.47,Math.max(24,W*0.055),'#ffd94f','center','#3a1508');
- pixText('\u041c\u0430\u043d\u0434\u0430\u0440\u0438\u043d\u043e\u0432 \u0441\u043e\u0431\u0440\u0430\u043d\u043e: '+mandScore,W/2,H*0.55,Math.max(16,W*0.04),'#ffb74d','center','#2b0f3a');
- pixText('\u0420\u0435\u043a\u043e\u0440\u0434: '+best,W/2,H*0.61,Math.max(16,W*0.04),'#9cff6e','center','#2b0f3a');
+ pixText('Счёт: '+score,W/2,H*0.47,Math.max(24,W*0.055),'#ffd94f','center','#3a1508');
+ pixText('Мандаринов собрано: '+mandScore,W/2,H*0.55,Math.max(16,W*0.04),'#ffb74d','center','#2b0f3a');
+ pixText('Рекорд: '+best,W/2,H*0.61,Math.max(16,W*0.04),'#9cff6e','center','#2b0f3a');
  var bw=Math.min(W*0.7,320),bh=Math.max(52,H*0.07);
  var bx=W/2-bw/2,by=H*0.7;
  ctx.fillStyle='#2e7d32';roundRect(bx-4,by-4,bw+8,bh+8,14);ctx.fill();
  ctx.fillStyle='#43a047';roundRect(bx,by,bw,bh,12);ctx.fill();
  ctx.strokeStyle='#a5d6a7';ctx.lineWidth=3;roundRect(bx,by,bw,bh,12);ctx.stroke();
- pixText('\u0418\u0413\u0420\u0410\u0422\u042c \u0421\u041d\u041e\u0412\u0410 \u25b6',W/2,by+(bh-Math.max(20,W*0.05))/2,Math.max(20,W*0.05),'#ffffff','center','#1b5e20');
+ pixText('ИГРАТЬ СНОВА ▶',W/2,by+(bh-Math.max(20,W*0.05))/2,Math.max(20,W*0.05),'#ffffff','center','#1b5e20');
  ctx.save();
  ctx.fillStyle='rgba(20,8,40,0.75)';ctx.beginPath();ctx.arc(35,35,24,0,6.29);ctx.fill();
  ctx.strokeStyle='#ffd94f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(35,35,24,0,6.29);ctx.stroke();
  ctx.fillStyle=musicOn?'#ffd94f':'#888';ctx.font='20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillText(musicOn?'\u266a':'\u00b7',35,36);
+ ctx.fillText(musicOn?'♪':'·',35,36);
  ctx.restore();
 }
 
@@ -1581,16 +1591,16 @@ function draw(){
    ctx.font='bold 22px Arial';ctx.fillStyle=fl.c;ctx.fillText(fl.t,fl.x,fl.y);}
   ctx.globalAlpha=1;
   drawComics();
-  // \u0436\u0438\u0437\u043d\u0438-\u0431\u0430\u043d\u0430\u043d\u044b (\u0441\u0430\u043c\u044b\u0439 \u0432\u0435\u0440\u0445\u043d\u0438\u0439 \u0440\u044f\u0434)
+  // жизни-бананы (самый верхний ряд)
   for(var i=0;i<lives;i++)drawSpr(SPR.banana,26+i*26,30,24,0,false,1);
-  // \u0441\u0447\u0451\u0442 \u2014 \u043d\u0438\u0436\u0435 \u0440\u044f\u0434\u0430 \u0436\u0438\u0437\u043d\u0435\u0439, \u043d\u0435 \u043f\u0435\u0440\u0435\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0435\u0433\u043e
+  // счёт — ниже ряда жизней, не перекрывает его
   ctx.font='bold 26px Arial';ctx.textAlign='right';
-  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillText('\u0411\u0430\u043d\u0430\u043d\u044b: '+score,W-14,74);
-  ctx.fillStyle='#fff';ctx.fillText('\u0411\u0430\u043d\u0430\u043d\u044b: '+score,W-16,72);
+  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillText('Бананы: '+score,W-14,74);
+  ctx.fillStyle='#fff';ctx.fillText('Бананы: '+score,W-16,72);
   ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,0.9)';
-  ctx.fillText('\u0423\u0440\u043e\u0432\u0435\u043d\u044c '+level+' \u2014 \u0434\u043e \u043d\u043e\u0432\u043e\u0433\u043e: '+(15-toLevel)+' \u2014 \u0440\u0435\u043a\u043e\u0440\u0434: '+best,W/2,98);
+  ctx.fillText('Уровень '+level+' — до нового: '+(15-toLevel)+' — рекорд: '+best,W/2,98);
   ctx.font='bold 13px Arial';ctx.fillStyle='rgba(255,204,128,0.95)';
-  ctx.fillText('\u041c\u0430\u043d\u0434\u0430\u0440\u0438\u043d\u044b: '+(mandScore%GOR_NEED)+'/'+GOR_NEED+', \u0437\u043e\u043b\u043e\u0442\u044b\u0435: '+(goldTotal%GOLD_NEED)+'/'+GOLD_NEED,W/2,116);
+  ctx.fillText('Мандарины: '+(mandScore%GOR_NEED)+'/'+GOR_NEED+', золотые: '+(goldTotal%GOLD_NEED)+'/'+GOLD_NEED,W/2,116);
   if(combo>1){ctx.font='bold 34px Arial';ctx.fillStyle='#ffd740';ctx.fillText('x'+combo,W/2,H-36);}
   if(bonus)drawBonusHUD();
   if(gorT>0)drawGorHUD();
