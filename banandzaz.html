@@ -8,6 +8,7 @@
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#1a0b2e;
  -webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;}
 canvas{display:block;}
+#promoVideo{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:10;display:none;}
 </style>
 </head>
 <body>
@@ -164,6 +165,7 @@ function ensureMusic(){
  }catch(e){}
 }
 function setMusicState(){
+ if(state==='video'){mStop(mp3.menu);mStop(mp3.game);return;}
  if(!audioUnlocked)return;
  if(state==='play'){ mStop(mp3.menu); if(musicOn)mPlay(mp3.game); else mStop(mp3.game); }
  else { mStop(mp3.game); if(musicOn)mPlay(mp3.menu); else mStop(mp3.menu); }
@@ -232,6 +234,7 @@ document.addEventListener('webkitfullscreenchange',function(){isFS=!!document.we
 // ================= управление =================
 function onDown(x,y){
   unlockAudio();
+ if(state==='video'){finishVideoIntro();return;}
 if(state!=='play'&&x<70&&y<70){musicBtnTapped=true;toggleMusic();floater(musicOn?'Музыка: вкл':'Музыка: выкл',W/2,H*0.2,'#fff');return;}
  if(canFS&&state!=='play'&&x>W-140&&y<70){toggleFS();return;}
   if(state==='title'){
@@ -242,7 +245,7 @@ if(state!=='play'&&x<70&&y<70){musicBtnTapped=true;toggleMusic();floater(musicOn
   var sct=Math.max(0.42,Math.min(Math.min((W-24)/VWt,(H-24)/VHt),2.1));
   var vx=(x-(W-VWt*sct)/2)/sct, vy=(y-(H-VHt*sct)/2)/sct;
   // кнопка: bx=85, by=560, w=310, h=84 — с небольшим запасом для пальца
-  if(vx>=77&&vx<=403&&vy>=552&&vy<=652)startGame();
+  if(vx>=77&&vx<=403&&vy>=552&&vy<=652)startVideoIntro();
   return;
  }
  if(state==='over'){if(performance.now()-overAt>500)startGame();return;}
@@ -258,6 +261,36 @@ cv.addEventListener('touchcancel',function(e){onUp();},{passive:false});
 cv.addEventListener('mousedown',function(e){var r=cv.getBoundingClientRect();onDown(e.clientX-r.left,e.clientY-r.top);});
 cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect();onMove(e.clientX-r.left,e.clientY-r.top);});
 cv.addEventListener('mouseup',function(){onUp();ensureMusic();});
+
+// ================= видео-заставка (promo.mp4 рядом с игрой) =================
+var VIDEO_FILE='promo.mp4';
+var videoEl=null;
+function finishVideoIntro(){
+ if(state!=='video')return;
+ try{ if(videoEl){videoEl.pause();videoEl.style.display='none';} }catch(e){}
+ startGame();
+}
+function startVideoIntro(){
+ state='video';
+ mStop(mp3.menu);mStop(mp3.game);
+ try{
+  if(!videoEl){
+   videoEl=document.createElement('video');
+   videoEl.id='promoVideo';
+   videoEl.playsInline=true;
+   videoEl.setAttribute('playsinline','');
+   videoEl.setAttribute('webkit-playsinline','');
+   videoEl.src=VIDEO_FILE;
+   videoEl.addEventListener('ended',finishVideoIntro);
+   videoEl.addEventListener('error',finishVideoIntro);
+   document.body.appendChild(videoEl);
+  }
+  try{videoEl.currentTime=0;}catch(e){}
+  videoEl.style.display='block';
+  var p=videoEl.play();
+  if(p&&p.catch)p.catch(function(){finishVideoIntro();});
+ }catch(e){finishVideoIntro();}
+}
 
 function startGame(){
  score=0;level=1;toLevel=0;combo=0;lives=10;mandScore=0;
