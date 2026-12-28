@@ -9,6 +9,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
  -webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;}
 canvas{display:block;}
 #promoVideo{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:10;display:none;}
+#promoSkip{position:fixed;top:14px;right:16px;z-index:11;display:none;background:rgba(0,0,0,0.55);color:#fff;border:2px solid rgba(255,255,255,0.75);border-radius:26px;padding:10px 20px;font:bold 17px "Courier New",monospace;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 </style>
 </head>
 <body>
@@ -144,10 +145,29 @@ loadSfx('banandza','banandza.mp3',1.0);
 loadSfx('bandza','ba-nan-dza.mp3',1.0);
 function playSfx(name){
  var a=sfx[name];if(!a||!musicOn)return;
- try{a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
+ var tries=0;
+ function go(){
+  var p;
+  try{a.currentTime=0;p=a.play();}catch(e){p=null;}
+  if(p&&p.catch)p.catch(function(){ tries++; if(tries<4&&musicOn)setTimeout(go,300); });
+ }
+ go();
 }
-function mPlay(el){ if(!el)return; try{ if(musicOn){var p=el.play(); if(p&&p.catch)p.catch(function(){});} }catch(e){} }
-function mStop(el){ if(!el)return; try{el.pause();}catch(e){} }
+// музыка: если браузер отклонил play() (напр. сразу после конца видео) — молча повторяем попытку
+var musicToken=0;
+function playTrack(el){
+ if(!el)return;
+ var tk=++musicToken,tries=0;
+ function go(){
+  if(tk!==musicToken)return;
+  var p;
+  try{p=el.play();}catch(e){p=null;}
+  if(p&&p.catch)p.catch(function(){ if(tk===musicToken&&tries<12){tries++;setTimeout(go,300);} });
+ }
+ go();
+}
+function mPlay(el){ if(el&&musicOn)playTrack(el); }
+function mStop(el){ if(!el)return; try{el.pause();}catch(e){} musicToken++; }
 function unlockAudio(){
  ensureAudio();
  if(audioUnlocked)return;
@@ -230,6 +250,7 @@ function toggleFS(){
 }
 document.addEventListener('fullscreenchange',function(){isFS=!!document.fullscreenElement;});
 document.addEventListener('webkitfullscreenchange',function(){isFS=!!document.webkitFullscreenElement;});
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&state!=='video')setTimeout(setMusicState,150); });
 
 // ================= управление =================
 function onDown(x,y){
@@ -264,10 +285,26 @@ cv.addEventListener('mouseup',function(){onUp();ensureMusic();});
 
 // ================= видео-заставка (promo.mp4 рядом с игрой) =================
 var VIDEO_FILE='promo.mp4';
-var videoEl=null;
+var videoEl=null,skipBtn=null;
+// тап по видео показывает кнопку «Пропустить» — как в полноценных играх
+function showSkip(){
+ if(state!=='video')return;
+ try{skipBtn.style.display='block';}catch(e){}
+}
+function makeSkipBtn(){
+ skipBtn=document.createElement('button');
+ skipBtn.id='promoSkip';
+ skipBtn.type='button';
+ skipBtn.innerHTML='&#9197;&nbsp;Пропустить';
+ skipBtn.addEventListener('touchstart',function(e){e.preventDefault();e.stopPropagation();finishVideoIntro();},{passive:false});
+ skipBtn.addEventListener('mousedown',function(e){e.preventDefault();e.stopPropagation();finishVideoIntro();});
+ skipBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();finishVideoIntro();});
+ document.body.appendChild(skipBtn);
+}
 function finishVideoIntro(){
  if(state!=='video')return;
  try{ if(videoEl){videoEl.pause();videoEl.style.display='none';} }catch(e){}
+ try{ if(skipBtn){skipBtn.style.display='none';} }catch(e){}
  startGame();
 }
 function startVideoIntro(){
@@ -283,10 +320,14 @@ function startVideoIntro(){
    videoEl.src=VIDEO_FILE;
    videoEl.addEventListener('ended',finishVideoIntro);
    videoEl.addEventListener('error',finishVideoIntro);
+   videoEl.addEventListener('touchstart',function(e){e.stopPropagation();showSkip();},{passive:true});
+   videoEl.addEventListener('click',function(e){e.stopPropagation();showSkip();});
    document.body.appendChild(videoEl);
   }
+  if(!skipBtn)makeSkipBtn();
   try{videoEl.currentTime=0;}catch(e){}
   videoEl.style.display='block';
+  skipBtn.style.display='none';
   var p=videoEl.play();
   if(p&&p.catch)p.catch(function(){finishVideoIntro();});
  }catch(e){finishVideoIntro();}
